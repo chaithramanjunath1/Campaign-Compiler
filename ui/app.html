@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campaign Compiler</title>
+<style>
+:root{--bg:#07110d;--panel:#0d1b15;--line:#1f3a2d;--ink:#f1eddc;--mute:#8fa598;--lime:#c8ff4d;--coral:#ff6f59;--amber:#ffbf47;--sky:#62d9ff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 ui-sans-serif,system-ui,sans-serif;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 60% 20%,transparent,var(--bg) 75%);pointer-events:none}
+.num,h1,h2,.big{font-family:"Iowan Old Style",Palatino,Georgia,serif}
+code,.mono,small.id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+button{font:inherit;cursor:pointer;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 14px}
+button:hover{border-color:var(--lime)}button.go{background:var(--lime);color:#0b1a10;border-color:var(--lime);font-weight:700}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.top{position:relative;display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--line);background:#07110de6}
+h1{margin:0;font-size:24px;font-weight:400}h1 i{color:var(--lime)}
+.mode{font-size:11px;letter-spacing:.14em;border:1px solid var(--line);padding:3px 9px;border-radius:99px;color:var(--mute);margin-left:10px}
+.mode.live{color:var(--lime);border-color:var(--lime)}
+.wrap{position:relative;display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;padding:20px 22px}
+aside{position:sticky;top:12px;height:calc(100vh - 110px);display:flex;flex-direction:column;gap:8px}
+input[type=search],input[type=date]{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:9px;font:inherit;color-scheme:dark}
+#list{overflow:auto;border:1px solid var(--line);background:var(--panel)}
+#list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
+#list button.on{background:var(--lime);color:#0b1a10}#list small{display:block;opacity:.65}
+.panel{background:#0d1b15f2;border:1px solid var(--line);padding:18px;margin-bottom:18px;position:relative}
+h2{font-weight:400;font-size:19px;margin:0 0 12px}h2 b{font:11px ui-monospace,monospace;color:var(--lime);margin-right:10px;letter-spacing:.1em}
+.q{font-size:17px;line-height:1.6;max-width:80ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px dashed var(--mute);padding:4px 10px;font-size:12px;opacity:0;transform:translateY(8px);transition:.3s}
+.chip.in{opacity:1;transform:none;border-color:var(--lime)}
+.wallbox{display:grid;grid-template-columns:1fr 6px 1fr;gap:14px;align-items:stretch}
+.wall{background:repeating-linear-gradient(0deg,var(--amber),var(--amber) 8px,transparent 8px,transparent 12px)}
+.dots{display:flex;flex-wrap:wrap;gap:4px;min-height:30px;align-content:flex-start}
+.dots i{width:9px;height:9px;background:var(--lime);animation:pop .3s both}.dots.no i{background:transparent;border:1px solid var(--amber)}
+@keyframes pop{from{transform:scale(0)}}
+.lane{display:grid;grid-template-columns:64px 130px minmax(200px,1fr) 190px;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.thumb{width:64px;height:64px;object-fit:cover;background:#16291f;border:1px solid var(--line);padding:0;overflow:hidden;font-size:10px}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.track{position:relative;height:46px}.track:before{content:"";position:absolute;left:0;right:0;top:15px;height:2px;background:var(--line)}
+.gate{position:absolute;top:8px;width:16px;height:16px;margin-left:-8px;border:2px solid var(--line);background:var(--bg);transform:rotate(45deg);transition:.25s}
+.gate.ok{border-color:var(--lime);background:var(--lime)}.gate.no{border-color:var(--coral);background:var(--coral)}
+.gl{position:absolute;top:29px;transform:translateX(-50%);font-size:10px;color:var(--mute);white-space:nowrap}
+.token{position:absolute;top:10px;left:0;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink);box-shadow:0 0 14px 4px var(--ink);transition:left .32s ease-in-out}
+.stamp{font-size:12px;opacity:0;transform:scale(1.6) rotate(-6deg);transition:.25s;border:2px solid var(--coral);color:var(--coral);padding:4px 8px;text-align:center}
+.stamp.in{opacity:1;transform:rotate(-2deg)}.stamp.win{border-color:var(--lime);color:var(--lime)}.stamp.wait{border-color:var(--amber);color:var(--amber)}
+.lane .why{grid-column:2/-1;color:var(--mute);font-size:12px;margin-top:-6px}
+.lane .why button{padding:0 8px;margin-left:4px}
+svg{width:100%;height:auto;display:block}
+.flow{fill:none;stroke-opacity:.35}.pulse{fill:none;stroke-width:3;stroke-dasharray:4 14;animation:run .7s linear infinite}
+@keyframes run{to{stroke-dashoffset:-18}}
+.big{font-size:clamp(30px,5vw,52px);line-height:1}
+.controls{display:flex;gap:22px;flex-wrap:wrap;align-items:center;margin-top:12px}
+input[type=range]{accent-color:var(--lime);width:220px}
+table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid var(--line)}
+#grid{display:grid;grid-template-columns:repeat(25,1fr);gap:3px}#grid button{aspect-ratio:1;padding:0;border-radius:1px;background:#16291f;border:0}
+#grid button.f{background:var(--lime)}#grid button.h{background:var(--amber)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--lime);max-width:min(760px,94vw);padding:18px}
+dialog::backdrop{background:#000c}dialog img,dialog video{max-width:100%;max-height:55vh;display:block;margin:auto}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);padding:12px 16px}aside{position:static;height:300px}.top{padding:12px 16px}
+.lane{grid-template-columns:56px minmax(0,1fr)}.track{grid-column:1/-1;margin:0 14px}.stamp{grid-column:1/-1}.lane .why{grid-column:1/-1}.wallbox{grid-template-columns:1fr 4px 1fr}#grid{grid-template-columns:repeat(20,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="top"><div><h1>Campaign <i>Compiler</i><span class="mode" id="mode"></span></h1></div>
+<div><button id="all">Run all requests</button> <button class="go" id="replay">▶ Run the agent</button></div></div>
+<div class="wrap">
+<aside><input type="search" id="search" placeholder="Search case, brand, question" aria-label="Search cases"><div id="list"></div></aside>
+<main>
+<div class="panel" id="allbox" hidden><h2><b>FLEET</b>Every request, one square each</h2><div id="allstat" class="mono"></div><div id="grid"></div></div>
+<div class="panel"><h2><b>01 READ</b><span id="title"></span></h2><p class="q" id="q"></p><div class="chips" id="chips"></div></div>
+<div class="panel"><h2><b>02 TIME WALL</b>What the agent may see</h2><div class="wallbox"><div><div class="big" id="used">0</div><p>reports on or before the cutoff</p><div class="dots" id="dy"></div></div><div class="wall"></div><div><div class="big" id="hidden" style="color:var(--amber)">0</div><p>reports locked behind it</p><div class="dots no" id="dn"></div></div></div>
+<div class="controls" id="travel"></div></div>
+<div class="panel"><h2><b>03 GAUNTLET</b>Every ad has to earn its money</h2><div id="lanes"></div></div>
+<div class="panel"><h2><b>04 MONEY</b>Where the budget goes</h2><svg id="sankey" viewBox="0 0 800 240" role="img" aria-label="Budget flow"></svg><div id="whatif" class="controls"></div></div>
+<div class="panel"><h2><b>05 PROOF</b>Why</h2><p class="q" id="why"></p><button id="future">Open the time capsule</button><div id="hind"></div></div>
+</main></div>
+<dialog id="dlg"><div id="dbody"></div><form method="dialog" style="text-align:right;margin-top:10px"><button>Close</button></form></dialog>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const usd=x=>'$'+Math.round(x*100)/100,COL=['#c8ff4d','#62d9ff','#ffbf47','#ff9ecb','#f1eddc'];
+const GATES=['eligible','cleared','settled','in limit','ranked'];
+let cur,extra={},budget,future=false,token=0,fast=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,fast?0:ms));
+$('#mode').textContent=D.live?'LIVE ENGINE':'REPLAY';$('#mode').classList.toggle('live',D.live);
+
+function list(){const t=$('#search').value.toLowerCase();
+ $('#list').innerHTML=D.index.filter(x=>(x.id+' '+x.brand+' '+x.q).toLowerCase().includes(t)).map(x=>`<button data-id="${x.id}" class="${cur&&cur.id==x.id?'on':''}">${esc(x.brand)}<small>${x.id} · ${usd(x.budget)} · ${x.asof}</small></button>`).join('')||'<p style="padding:10px">No matching cases.</p>'}
+
+async function load(id,asof){
+ const my=++token;
+ let data;
+ if(D.live){const r=await fetch(`/api/run?case=${id}${asof?'&asof='+asof:''}`);if(!r.ok){$('#why').textContent='The engine could not run this request.';return}data=await r.json()}
+ else data=D.cases[id];
+ if(my!==token)return;
+ cur=data;extra={};budget=cur.budget;future=false;location.hash=id;list();play(my);
+}
+
+async function play(my){
+ $('#title').textContent=`${cur.brand} · ${cur.id}`;$('#q').textContent=cur.q;
+ $('#chips').innerHTML=[`budget ${usd(cur.budget)}`,`goal: ${cur.objective.replace(/_/g,' ')}`,`${cur.metric} ${cur.op} ${cur.limit}%`,`cutoff ${cur.asof}`,`decide by ${cur.deadline}`,cur.kind=='block'?'all-or-nothing booking':cur.kind=='options'?'fixed options':'open rollout'].map(x=>`<span class="chip">${esc(x)}</span>`).join('');
+ $('#used').textContent=0;$('#hidden').textContent=0;$('#dy').innerHTML=$('#dn').innerHTML='';$('#why').textContent='';$('#hind').innerHTML='';$('#sankey').innerHTML='';$('#whatif').innerHTML='';
+ travel();lanes();
+ for(const c of document.querySelectorAll('.chip')){await sleep(90);if(my!==token)return;c.classList.add('in')}
+ const dots=n=>'<i></i>'.repeat(Math.min(n,80));
+ $('#used').textContent=cur.used;$('#hidden').textContent=cur.hidden;$('#dy').innerHTML=dots(cur.used);$('#dn').innerHTML=dots(cur.hidden);
+ await sleep(300);
+ const funded=new Set(cur.alloc.map(a=>a[0]+a[1]));
+ await Promise.all(cur.cands.map(async(c,i)=>{
+  const lane=document.querySelector(`[data-lane="${i}"]`);await sleep(i*140);
+  for(let g=0;g<5;g++){if(my!==token)return;lane.querySelector('.token').style.left=(g*22+6)+'%';await sleep(230);
+   const gate=lane.querySelectorAll('.gate')[g];if(c.gate==g){gate.classList.add('no');break}gate.classList.add('ok')}
+  stamp(lane,c,funded.has(c.ad+c.scope))}));
+ if(my!==token)return;
+ money();controls();
+ const t=cur.why;for(let i=0;i<=t.length;i+=5){if(my!==token)return;$('#why').textContent=t.slice(0,i);await sleep(12)}
+ $('#why').textContent=t;
+}
+function stamp(lane,c,won){const s=lane.querySelector('.stamp');
+ s.className='stamp in '+(won?'win':c.status=='pending'||c.status=='qualified'?'wait':'');
+ s.textContent=won?'FUNDED':c.status=='qualified'?'PASSED · NO ROOM LEFT':c.status.replace(/_/g,' ').toUpperCase()}
+
+function art(path){const src=D.live?'/'+encodeURI(path):D.thumbs&&D.thumbs[path];
+ if(!src)return 'view';return D.live&&path.endsWith('.mp4')?`<video src="${src}#t=2" muted preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`:`<img src="${src}" alt="">`}
+function lanes(){
+ $('#lanes').innerHTML=cur.cands.map((c,i)=>`<div class="lane" data-lane="${i}">
+ <button class="thumb" data-art="${i}" aria-label="Open creative for ${c.ad}">${c.media.length?art(c.media[0]):'text ad'}</button>
+ <div><b class="mono">${c.ad}</b><br><small>${esc(c.region)} · ${c.scope}<br>${usd(c.cap)} room</small></div>
+ <div class="track">${GATES.map((g,j)=>`<span class="gate" style="left:${j*22+6}%"></span><span class="gl" style="left:${j*22+6}%">${g}</span>`).join('')}<span class="token"></span></div>
+ <div class="stamp">…</div>
+ <div class="why">${c.n??'—'} outcomes on ${usd(c.spend)} · <span class="rate">${c.num==null?esc(c.reason):rateText(c,0)}</span>${cur.kind=='rollout'&&c.num!=null&&c.score!=null&&c.cap>0?` <button data-bad="${i}" data-d="-1" aria-label="remove a bad result">−</button><button data-bad="${i}" data-d="1">+ bad result</button>`:''}</div></div>`).join('')||'<p>No ad ran in any placement for this request.</p>'}
+const rate=(c,k)=>c.num==null?null:100*(c.num+(cur.op=='<='?k:-k))/c.den;
+const ok=r=>r!=null&&(cur.op=='<='?r<=cur.limit+1e-9:r>=cur.limit-1e-9);
+const rateText=(c,k)=>`${esc(cur.metric)} ${c.num+(cur.op=='<='?k:-k)}/${c.den} = <b style="color:${ok(rate(c,k))?'var(--lime)':'var(--coral)'}">${rate(c,k).toFixed(2)}%</b>${k?` (${k} added)`:''}`;
+/* mirrors the greedy rule in agent/engine.py for open rollouts */
+function allocate(){
+ if(cur.kind!='rollout')return{a:cur.alloc,left:cur.left};
+ const q=cur.cands.map((c,i)=>({c,k:extra[i]||0})).filter(({c,k})=>(c.status=='qualified'||c.status=='fails_limit')&&c.score!=null&&c.room>0&&c.cap>0&&ok(rate(c,k)))
+  .sort((x,y)=>y.c.score-x.c.score||x.c.spend-y.c.spend||x.c.scope.localeCompare(y.c.scope)||x.c.ad.localeCompare(y.c.ad));
+ let rem=budget,sh=0;const used={},a=[];
+ for(const{c}of q){let m=Math.min(rem,c.room-(used[c.scope]||0),c.cap);const s=cur.shared&&cur.shared[0].includes(c.ad);if(s)m=Math.min(m,cur.shared[1]-sh);
+  m=Math.round(m*100)/100;if(m<=0)continue;a.push([c.ad,c.scope,m]);used[c.scope]=(used[c.scope]||0)+m;rem=Math.round((rem-m)*100)/100;if(s)sh+=m}
+ return{a,left:rem}}
+function money(){
+ const{a,left}=allocate(),B=cur.kind=='rollout'?budget:cur.budget,out=a.map(([ad,s,v],i)=>({name:`${ad} · ${cur.cands.find(c=>c.scope==s&&c.ad==ad)?.region||s}`,v,col:COL[i%5]}));
+ if(left>0||!out.length)out.push({name:'kept unspent',v:left,col:'#5d7267'});
+ let y=10,sy=120-32;const H=220,gap=12,avail=H-gap*(out.length-1);
+ $('#sankey').innerHTML=`<rect x="10" y="20" width="14" height="200" fill="var(--ink)"/><text x="34" y="125" fill="var(--ink)" font-size="28" font-family="Georgia">${usd(B)}</text>`+out.map(o=>{
+  const h=B?Math.max(4,avail*o.v/B):4,w=B?Math.max(3,64*o.v/B):3,mid=y+h/2,sm=sy+w/2;
+  const p=`M130 ${sm} C330 ${sm} 340 ${mid} 520 ${mid}`;
+  const s=`<path class="flow" d="${p}" stroke="${o.col}" stroke-width="${w}"/><path class="pulse" d="${p}" stroke="${o.col}"/><rect x="520" y="${y}" width="10" height="${h}" fill="${o.col}"/><text x="542" y="${mid-2}" fill="${o.col}" font-size="22" font-family="Georgia">${usd(o.v)}</text><text x="542" y="${mid+14}" fill="var(--mute)" font-size="12">${esc(o.name)}</text>`;
+  y+=h+gap;sy+=w;return s}).join('')}
+function controls(){
+ $('#whatif').innerHTML=cur.kind=='rollout'?`<label>What if the budget were <b id="bv">${usd(budget)}</b>? <input type="range" id="budget" min="0" max="${Math.max(300,cur.budget*2)}" value="${budget}"></label><button id="reset">Reset</button><span id="flag"></span>`:'<span style="color:var(--mute)">Fixed-price request: what-if controls are off.</span>';
+ if(cur.kind=='rollout'){$('#budget').oninput=e=>{budget=+e.target.value;$('#bv').textContent=usd(budget);recompute()};$('#reset').onclick=()=>{extra={};budget=cur.budget;controls();recompute();lanes();document.querySelectorAll('[data-lane]').forEach(l=>finish(l,+l.dataset.lane))}}}
+function finish(l,i){const c=cur.cands[i];l.querySelectorAll('.gate').forEach((g,j)=>g.classList.add(j<c.gate?'ok':j==c.gate?'no':'x'));l.querySelector('.token').style.left=(Math.min(c.gate,4)*22+6)+'%';stamp(l,c,cur.alloc.some(a=>a[0]==c.ad&&a[1]==c.scope))}
+function recompute(){money();const{a}=allocate();
+ document.querySelectorAll('[data-lane]').forEach(l=>{const i=+l.dataset.lane,c=cur.cands[i],k=extra[i]||0,won=a.some(x=>x[0]==c.ad&&x[1]==c.scope);
+  if(c.num!=null&&c.score!=null&&c.cap>0){const pass=ok(rate(c,k));l.querySelector('.rate').innerHTML=rateText(c,k);const g=l.querySelectorAll('.gate')[3];g.classList.toggle('ok',pass);g.classList.toggle('no',!pass);
+   stamp(l,pass?{status:'qualified'}:{status:'fails_limit'},won)}});
+ const f=$('#flag');if(f)f.innerHTML=JSON.stringify(a)!=JSON.stringify(cur.alloc)?'<b style="color:var(--amber)">Plan differs from the real one</b>':''}
+function travel(){
+ $('#travel').innerHTML=D.live?`<label>Move the decision date: <input type="date" id="when" value="${cur.asof}"></label><span style="color:var(--mute)">The engine reruns with only what existed then.</span>`:'<span style="color:var(--mute)">Run <code>python3 code/serve.py</code> to move the decision date and rerun the engine.</span>';
+ if(D.live)$('#when').onchange=e=>e.target.value&&load(cur.id,e.target.value)}
+$('#future').onclick=()=>{future=!future;const rows=cur.cands.flatMap(c=>c.later.map(([d,n,den])=>`<tr><td class="mono">${d}</td><td>${c.ad} · ${esc(c.region)}</td><td>${n}/${den} = <b style="color:${ok(100*n/den)?'var(--lime)':'var(--coral)'}">${(100*n/den).toFixed(2)}%</b></td><td>${cur.alloc.some(a=>a[0]==c.ad&&a[1]==c.scope)?'funded':'not funded'}</td></tr>`));
+ $('#hind').innerHTML=future?`<p style="color:var(--mute)">${esc(cur.metric)} reports published after ${cur.asof}. Hindsight only; the decision did not use them.</p>`+(rows.length?`<table>${rows.join('')}</table>`:'<p>Nothing new was published for these ads.</p>'):''};
+document.addEventListener('click',e=>{
+ const pick=e.target.closest('#list button,#grid button');if(pick){load(pick.dataset.id);return}
+ const b=e.target.closest('[data-bad]');if(b){const i=+b.dataset.bad,c=cur.cands[i];extra[i]=Math.max(0,Math.min((extra[i]||0)+ +b.dataset.d,cur.op=='<='?c.den-c.num:c.num));recompute();return}
+ const t=e.target.closest('[data-art]');if(t){const c=cur.cands[+t.dataset.art];
+  $('#dbody').innerHTML=`<h2>${c.ad} · ${esc(c.brand)}</h2>`+c.media.map(p=>{const m=D.media[p]||{},src=D.live?'/'+encodeURI(p):D.thumbs?.[p];
+   return (src?(D.live&&p.endsWith('.mp4')?`<video src="${src}" controls></video>`:`<img src="${src}" alt="${esc(m.description||'video frame')}">`):'')+(m.frames?`<table>${m.frames.map(([s,x])=>`<tr><td class="mono">${s}s</td><td>${esc(x)}</td></tr>`).join('')}</table>`:`<p>${esc(m.description)}</p>`)}).join('')+`<p>“${esc(c.copy)}”<br><b>${esc(c.cta)}</b></p>`;
+  $('#dlg').showModal()}});
+$('#dlg').addEventListener('close',()=>$('#dbody').innerHTML='');
+$('#search').oninput=list;$('#replay').onclick=()=>load(cur.id,D.live?cur.asof:null);
+$('#all').onclick=()=>{
+ $('#allbox').hidden=false;$('#grid').innerHTML=D.index.map(x=>`<button data-id="${x.id}" title="${x.id}" aria-label="${x.id}"></button>`).join('');
+ const cell={};document.querySelectorAll('#grid button').forEach(b=>cell[b.dataset.id]=b);
+ let n=0,spent=0,left=0;
+ const add=r=>{n++;spent+=r.spent;left+=r.left;cell[r.id].className=r.funded?'f':'h';$('#allstat').textContent=`${n}/${D.index.length} decided · ${usd(spent)} allocated · ${usd(left)} held · lime = funded, amber = nothing funded`};
+ if(D.live){const s=new EventSource('/api/all');s.onmessage=e=>{const r=JSON.parse(e.data);r.done?s.close():add(r)};s.onerror=()=>{s.close();$('#allstat').textContent+=' · connection lost'}}
+ else(async()=>{for(const x of D.index){const c=D.cases[x.id];add({id:x.id,funded:c.alloc.length,spent:c.budget-c.left,left:c.left});if(n%5==0)await sleep(16)}})()};
+list();load(D.index.some(x=>x.id==location.hash.slice(1))?location.hash.slice(1):D.index[0].id);
+</script></body></html>

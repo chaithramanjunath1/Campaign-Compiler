@@ -1,0 +1,46 @@
+[
+ {
+  "trap": "Report published after the cutoff",
+  "expected": "unchanged",
+  "passed": 432,
+  "total": 432,
+  "failures": []
+ },
+ {
+  "trap": "Secondary metric still pending",
+  "expected": "dropped",
+  "passed": 431,
+  "total": 432,
+  "failures": [
+   "case_642"
+  ]
+ },
+ {
+  "trap": "Winner breaks the protected limit",
+  "expected": "dropped",
+  "passed": 432,
+  "total": 432,
+  "failures": []
+ },
+ {
+  "trap": "Zero-size review cohort",
+  "expected": "dropped",
+  "passed": 432,
+  "total": 432,
+  "failures": []
+ },
+ {
+  "trap": "Placement becomes ineligible",
+  "expected": "dropped",
+  "passed": 432,
+  "total": 432,
+  "failures": []
+ },
+ {
+  "trap": "Ad capped at $0",
+  "expected": "dropped",
+  "passed": 432,
+  "total": 432,
+  "failures": []
+ }
+]
